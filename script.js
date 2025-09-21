@@ -1,0 +1,152 @@
+// Frases románticas
+const phrases = [
+    "Eres mi sol.",
+    "Contigo todo es mejor.",
+    "Mi lugar favorito es a tu lado.",
+    "Gracias por ser mi aventura.",
+    "Juntos somos magia.",
+    "Te elijo cada día.",
+    "Nuestro amor es mi refugio.",
+    "Eres mi sueño hecho realidad.",
+    "A tu lado, soy más fuerte.",
+    "Para siempre y un día más.",
+    "Creas un mundo nuevo para mí.",
+    "Eres mi canción favorita.",
+    "Me haces sonreír con solo mirarme.",
+    "Mi corazón late por ti.",
+    "Cada día contigo es un regalo."
+];
+
+let phraseIndex = 0;
+
+function detachPetal(event) {
+    const petal = event.currentTarget;
+    if (petal.classList.contains('falling')) return;
+
+    const computedStyle = window.getComputedStyle(petal);
+    petal.style.setProperty('--original-rotate', computedStyle.transform);
+    petal.classList.add('falling');
+
+    const phrase = document.createElement('div');
+    phrase.classList.add('floating-phrase');
+    phrase.textContent = phrases[phraseIndex % phrases.length];
+    phraseIndex++;
+    phrase.style.left = `${event.clientX}px`;
+    phrase.style.top = `${event.clientY}px`;
+    document.body.appendChild(phrase);
+
+    petal.addEventListener('animationend', () => petal.remove());
+    phrase.addEventListener('animationend', () => phrase.remove());
+}
+
+function createPetals() {
+    const head = document.querySelector('.head');
+    const layers = [
+        { count: 20, className: 'petal-back', offset: 0 },
+        { count: 20, className: 'petal-middle', offset: 9 },
+        { count: 16, className: 'petal-front', offset: 11.25 }
+    ];
+    layers.forEach(layer => {
+        for (let i = 0; i < layer.count; i++) {
+            const petal = document.createElement('div');
+            petal.classList.add('petal', layer.className);
+            const angle = (360 / layer.count) * i + layer.offset;
+            petal.style.transform = `translate(-50%, -100%) rotate(${angle}deg)`;
+            if (layer.className === 'petal-front') {
+                petal.classList.add('clickable');
+                petal.addEventListener('click', detachPetal);
+            }
+            head.appendChild(petal);
+        }
+    });
+}
+
+// Canvas y partículas
+const canvas = document.getElementById('particle-canvas');
+const ctx = canvas.getContext('2d');
+const centerDiv = document.querySelector('.center');
+canvas.width = centerDiv.clientWidth;
+canvas.height = centerDiv.clientHeight;
+let particlesArray = [];
+
+class Particle {
+    constructor() {
+        this.x = canvas.width / 2;
+        this.y = canvas.height / 2;
+        this.vx = (Math.random() - 0.5) * 1.5;
+        this.vy = (Math.random() - 0.5) * 1.5;
+        this.size = Math.random() * 3 + 1;
+        this.life = 100;
+        this.maxLife = 100;
+    }
+    update() { this.x += this.vx; this.y += this.vy; this.life -= 1; }
+    draw() {
+        ctx.beginPath();
+        ctx.globalAlpha = this.life / this.maxLife;
+        ctx.fillStyle = '#ffd700';
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.closePath();
+    }
+}
+function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (let i = 0; i < particlesArray.length; i++) {
+        particlesArray[i].update();
+        particlesArray[i].draw();
+    }
+    particlesArray = particlesArray.filter(p => p.life > 0);
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(animate);
+}
+
+window.onload = () => {
+    const startBtn = document.getElementById('start-btn');
+    const introScreen = document.getElementById('intro-screen');
+    const mainContent = document.getElementById('main-content');
+    const bgMusic = document.getElementById('bg-music');
+    const musicToggle = document.getElementById('music-toggle');
+    const nightModeToggle = document.getElementById('night-mode-toggle');
+
+    startBtn.addEventListener('click', () => {
+        introScreen.style.display = 'none';
+        mainContent.style.display = 'block';
+
+        createPetals();
+        setInterval(() => {
+            if (particlesArray.length < 300) {
+                for (let i = 0; i < 3; i++) {
+                    particlesArray.push(new Particle());
+                }
+            }
+        }, 300);
+        animate();
+
+        bgMusic.play().then(() => {
+            musicToggle.textContent = "⏸️ Pausar Música";
+        }).catch(() => {
+            musicToggle.textContent = "🎶 Reproducir Música";
+        });
+    });
+
+    musicToggle.addEventListener('click', () => {
+        if (bgMusic.paused) {
+            bgMusic.play();
+            musicToggle.textContent = "⏸️ Pausar Música";
+        } else {
+            bgMusic.pause();
+            musicToggle.textContent = "🎶 Reproducir Música";
+        }
+    });
+
+    nightModeToggle.addEventListener('click', () => {
+        document.body.classList.toggle('night-mode');
+        nightModeToggle.textContent = document.body.classList.contains('night-mode')
+            ? 'Modo Día ☀️' : 'Modo Noche 🌙';
+    });
+
+    window.addEventListener('resize', () => {
+        canvas.width = centerDiv.clientWidth;
+        canvas.height = centerDiv.clientHeight;
+    });
+};
